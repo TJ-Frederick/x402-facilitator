@@ -25,6 +25,8 @@ pub const ENV_RPC_SEI: &str = "RPC_URL_SEI";
 pub const ENV_RPC_SEI_TESTNET: &str = "RPC_URL_SEI_TESTNET";
 pub const ENV_RPC_ETHEREUM: &str = "RPC_URL_ETHEREUM";
 pub const ENV_RPC_ETHEREUM_SEPOLIA: &str = "RPC_URL_ETHEREUM_SEPOLIA";
+pub const ENV_RPC_RADIUS: &str = "RPC_URL_RADIUS";
+pub const ENV_RPC_RADIUS_TESTNET: &str = "RPC_URL_RADIUS_TESTNET";
 
 pub fn rpc_env_name_from_network(network: Network) -> &'static str {
     match network {
@@ -42,6 +44,8 @@ pub fn rpc_env_name_from_network(network: Network) -> &'static str {
         Network::SeiTestnet => ENV_RPC_SEI_TESTNET,
         Network::Ethereum => ENV_RPC_ETHEREUM,
         Network::EthereumSepolia => ENV_RPC_ETHEREUM_SEPOLIA,
+        Network::Radius => ENV_RPC_RADIUS,
+        Network::RadiusTestnet => ENV_RPC_RADIUS_TESTNET,
     }
 }
 
@@ -182,5 +186,14 @@ mod tests {
         assert_eq!(signers.len(), 2);
         assert!(signers.contains(&expected_primary));
         assert!(signers.contains(&expected_secondary));
+    }
+
+    #[test]
+    fn rpc_env_name_supports_radius_networks() {
+        assert_eq!(rpc_env_name_from_network(Network::Radius), ENV_RPC_RADIUS);
+        assert_eq!(
+            rpc_env_name_from_network(Network::RadiusTestnet),
+            ENV_RPC_RADIUS_TESTNET
+        );
     }
 }

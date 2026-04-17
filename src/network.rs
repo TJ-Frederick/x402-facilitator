@@ -1,7 +1,7 @@
 //! Network definitions and known token deployments.
 //!
 //! This module defines supported networks and their chain IDs,
-//! and provides statically known USDC deployments per network.
+//! and provides statically known stablecoin deployments per network.
 
 use crate::types::{MixedAddress, TokenAsset, TokenDeployment, TokenDeploymentEip712};
 use alloy::primitives::address;
@@ -60,6 +60,12 @@ pub enum Network {
     /// Ethereum Sepolia testnet (chain ID 11155111).
     #[serde(rename = "ethereum-sepolia")]
     EthereumSepolia,
+    /// Radius Network mainnet (chain ID 723487).
+    #[serde(rename = "radius")]
+    Radius,
+    /// Radius Network testnet (chain ID 72344).
+    #[serde(rename = "radius-testnet")]
+    RadiusTestnet,
 }
 
 impl Display for Network {
@@ -79,6 +85,8 @@ impl Display for Network {
             Network::SeiTestnet => write!(f, "sei-testnet"),
             Network::Ethereum => write!(f, "ethereum"),
             Network::EthereumSepolia => write!(f, "ethereum-sepolia"),
+            Network::Radius => write!(f, "radius"),
+            Network::RadiusTestnet => write!(f, "radius-testnet"),
         }
     }
 }
@@ -106,6 +114,8 @@ impl From<Network> for NetworkFamily {
             Network::SeiTestnet => NetworkFamily::Evm,
             Network::Ethereum => NetworkFamily::Evm,
             Network::EthereumSepolia => NetworkFamily::Evm,
+            Network::Radius => NetworkFamily::Evm,
+            Network::RadiusTestnet => NetworkFamily::Evm,
         }
     }
 }
@@ -128,6 +138,8 @@ impl Network {
             Network::SeiTestnet,
             Network::Ethereum,
             Network::EthereumSepolia,
+            Network::Radius,
+            Network::RadiusTestnet,
         ]
     }
 }
@@ -324,6 +336,36 @@ static USDC_ETHEREUM_SEPOLIA: Lazy<USDCDeployment> = Lazy::new(|| {
     })
 });
 
+/// Lazily initialized known SBC deployment on Radius Network mainnet as [`USDCDeployment`].
+static USDC_RADIUS: Lazy<USDCDeployment> = Lazy::new(|| {
+    USDCDeployment(TokenDeployment {
+        asset: TokenAsset {
+            address: address!("0x33ad9e4bd16b69b5bfded37d8b5d9ff9aba014fb").into(),
+            network: Network::Radius,
+        },
+        decimals: 6,
+        eip712: Some(TokenDeploymentEip712 {
+            name: "Stable Coin".into(),
+            version: "1".into(),
+        }),
+    })
+});
+
+/// Lazily initialized known SBC deployment on Radius Network testnet as [`USDCDeployment`].
+static USDC_RADIUS_TESTNET: Lazy<USDCDeployment> = Lazy::new(|| {
+    USDCDeployment(TokenDeployment {
+        asset: TokenAsset {
+            address: address!("0x33ad9e4bd16b69b5bfded37d8b5d9ff9aba014fb").into(),
+            network: Network::RadiusTestnet,
+        },
+        decimals: 6,
+        eip712: Some(TokenDeploymentEip712 {
+            name: "Stable Coin".into(),
+            version: "1".into(),
+        }),
+    })
+});
+
 /// A known USDC deployment as a wrapper around [`TokenDeployment`].
 #[derive(Clone, Debug)]
 pub struct USDCDeployment(pub TokenDeployment);
@@ -387,6 +429,8 @@ impl USDCDeployment {
             Network::SeiTestnet => &USDC_SEI_TESTNET,
             Network::Ethereum => &USDC_ETHEREUM,
             Network::EthereumSepolia => &USDC_ETHEREUM_SEPOLIA,
+            Network::Radius => &USDC_RADIUS,
+            Network::RadiusTestnet => &USDC_RADIUS_TESTNET,
         }
     }
 }

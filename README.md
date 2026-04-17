@@ -9,7 +9,7 @@ The **x402 facilitator project** aims to create universal x402 payment infrastru
 * traditional credit card payment networks.
 * traditional bank transfers.
 
-The initial focus is to support USDC and USDT stablecoins across blockchains.
+The initial focus is to support stablecoins such as USDC, USDT, and SBC across blockchains.
 
 ## Current software release
 
@@ -36,6 +36,8 @@ HOST=0.0.0.0
 PORT=8080
 RPC_URL_BASE_SEPOLIA=https://sepolia.base.org
 RPC_URL_BASE=https://mainnet.base.org
+RPC_URL_RADIUS=https://rpc.radiustech.xyz
+RPC_URL_RADIUS_TESTNET=https://rpc.testnet.radiustech.xyz
 SIGNER_TYPE=private-key
 EVM_PRIVATE_KEY=0xdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef
 SOLANA_PRIVATE_KEY=6ASf5EcmmEHTgDJ4X4ZT5vT6iHVJBXPg5AN5YoTCpGWt
@@ -46,6 +48,7 @@ RUST_LOG=info
 The supported networks are determined by which RPC URLs you provide:
 - If you set only `RPC_URL_BASE_SEPOLIA`, then only Base Sepolia network is supported.
 - If you set both `RPC_URL_BASE_SEPOLIA` and `RPC_URL_BASE`, then both Base Sepolia and Base Mainnet are supported.
+- If you set `RPC_URL_RADIUS` and/or `RPC_URL_RADIUS_TESTNET`, then Radius Network mainnet and/or testnet become available for SBC settlement.
 - If an RPC URL for a network is missing, that network will not be available for settlement or verification.
 
 ### 2. Build and Run with Docker
@@ -90,6 +93,8 @@ Available variables:
 * `RPC_URL_POLYGON_AMOY`: RPC endpoint for Polygon Amoy testnet.
 * `RPC_URL_SEI`: RPC endpoint for Sei mainnet.
 * `RPC_URL_SEI_TESTNET`: RPC endpoint for Sei testnet.
+* `RPC_URL_RADIUS`: RPC endpoint for Radius Network mainnet.
+* `RPC_URL_RADIUS_TESTNET`: RPC endpoint for Radius Network testnet.
 
 
 ## Observability

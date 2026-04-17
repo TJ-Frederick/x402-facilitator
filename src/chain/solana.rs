@@ -49,6 +49,8 @@ impl TryFrom<Network> for SolanaChain {
             Network::SeiTestnet => Err(FacilitatorLocalError::UnsupportedNetwork(None)),
             Network::Ethereum => Err(FacilitatorLocalError::UnsupportedNetwork(None)),
             Network::EthereumSepolia => Err(FacilitatorLocalError::UnsupportedNetwork(None)),
+            Network::Radius => Err(FacilitatorLocalError::UnsupportedNetwork(None)),
+            Network::RadiusTestnet => Err(FacilitatorLocalError::UnsupportedNetwork(None)),
         }
     }
 }

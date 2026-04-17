@@ -149,6 +149,8 @@ impl TryFrom<Network> for EvmChain {
             Network::SeiTestnet => Ok(EvmChain::new(value, 1328)),
             Network::Ethereum => Ok(EvmChain::new(value, 1)),
             Network::EthereumSepolia => Ok(EvmChain::new(value, 11155111)),
+            Network::Radius => Ok(EvmChain::new(value, 723487)),
+            Network::RadiusTestnet => Ok(EvmChain::new(value, 72344)),
         }
     }
 }
@@ -454,6 +456,8 @@ impl FromEnvByNetworkBuild for EvmProvider {
             Network::SeiTestnet => true,
             Network::Ethereum => true,
             Network::EthereumSepolia => true,
+            Network::Radius => true,
+            Network::RadiusTestnet => true,
         };
         let provider = EvmProvider::try_new(wallet, &rpc_url, is_eip1559, network).await?;
         Ok(Some(provider))
@@ -567,31 +571,48 @@ async fn verify_native_payment<P: Provider>(
 ) -> Result<MixedAddress, FacilitatorLocalError> {
     let tx_hash = match &payload.tx_hash {
         TransactionHash::Evm(bytes) => FixedBytes::from(*bytes),
-        _ => return Err(FacilitatorLocalError::DecodingError("expected EVM tx hash".into())),
+        _ => {
+            return Err(FacilitatorLocalError::DecodingError(
+                "expected EVM tx hash".into(),
+            ));
+        }
     };
 
-    let tx = provider.get_transaction_by_hash(tx_hash.into()).await
+    let tx = provider
+        .get_transaction_by_hash(tx_hash.into())
+        .await
         .map_err(|e| FacilitatorLocalError::ContractCall(e.to_string()))?
         .ok_or_else(|| FacilitatorLocalError::DecodingError("tx not found".into()))?;
 
-    let expected_to: Address = requirements.pay_to.clone().try_into()
+    let expected_to: Address = requirements
+        .pay_to
+        .clone()
+        .try_into()
         .map_err(|_| FacilitatorLocalError::InvalidAddress("pay_to".into()))?;
 
-    let tx_to = tx.inner.to()
+    let tx_to = tx
+        .inner
+        .to()
         .ok_or_else(|| FacilitatorLocalError::DecodingError("no recipient".into()))?;
 
     if tx_to != expected_to {
         return Err(FacilitatorLocalError::ReceiverMismatch(
-            payload.from.into(), tx_to.to_string(), expected_to.to_string(),
+            payload.from.into(),
+            tx_to.to_string(),
+            expected_to.to_string(),
         ));
     }
 
     let required: U256 = requirements.max_amount_required.into();
     if tx.inner.value() < required {
-        return Err(FacilitatorLocalError::InsufficientValue(payload.from.into()));
+        return Err(FacilitatorLocalError::InsufficientValue(
+            payload.from.into(),
+        ));
     }
 
-    let receipt = provider.get_transaction_receipt(tx_hash.into()).await
+    let receipt = provider
+        .get_transaction_receipt(tx_hash.into())
+        .await
         .map_err(|e| FacilitatorLocalError::ContractCall(e.to_string()))?
         .ok_or_else(|| FacilitatorLocalError::DecodingError("not confirmed".into()))?;
 
@@ -627,9 +648,10 @@ async fn verify_eip2612_payment<P: Provider>(
 
     let sig = EcdsaComponents::from_signature(&permit.signature, owner)?;
 
-    let current_nonce = token.nonces(owner).call().await.map_err(|e| {
-        FacilitatorLocalError::ContractCall(format!("Failed to get nonce: {e:?}"))
-    })?;
+    let current_nonce =
+        token.nonces(owner).call().await.map_err(|e| {
+            FacilitatorLocalError::ContractCall(format!("Failed to get nonce: {e:?}"))
+        })?;
 
     if current_nonce != U256::from(permit.nonce) {
         return Err(FacilitatorLocalError::InvalidSignature(
@@ -689,9 +711,11 @@ where
         if payload.scheme == Scheme::Native {
             let native_payload = match &payload.payload {
                 ExactPaymentPayload::Native(p) => p,
-                _ => return Err(FacilitatorLocalError::DecodingError(
-                    "Expected native payload for native scheme".to_string(),
-                )),
+                _ => {
+                    return Err(FacilitatorLocalError::DecodingError(
+                        "Expected native payload for native scheme".to_string(),
+                    ));
+                }
             };
             let payer = verify_native_payment(self.inner(), native_payload, requirements).await?;
             return Ok(VerifyResponse::valid(payer));
@@ -707,7 +731,8 @@ where
                     ExactPaymentPayload::Evm(ExactEvmPayload::Eip2612(p)) => p,
                     _ => return Err(FacilitatorLocalError::UnsupportedNetwork(None)),
                 };
-                let payer = verify_eip2612_payment(&token, permit, self.default_signer_address()).await?;
+                let payer =
+                    verify_eip2612_payment(&token, permit, self.default_signer_address()).await?;
                 return Ok(VerifyResponse::valid(payer));
             }
             TokenContract::Usdc(contract) => contract,
@@ -817,9 +842,11 @@ where
         if payload.scheme == Scheme::Native {
             let native_payload = match &payload.payload {
                 ExactPaymentPayload::Native(p) => p,
-                _ => return Err(FacilitatorLocalError::DecodingError(
-                    "Expected native payload for native scheme".to_string(),
-                )),
+                _ => {
+                    return Err(FacilitatorLocalError::DecodingError(
+                        "Expected native payload for native scheme".to_string(),
+                    ));
+                }
             };
 
             let payer = verify_native_payment(self.inner(), native_payload, requirements).await?;
@@ -851,8 +878,13 @@ where
                 };
 
                 let token_address = *token.address();
-                let (payer, receipt) =
-                    settle_eip2612_payment(self, token_address, permit, self.default_signer_address()).await?;
+                let (payer, receipt) = settle_eip2612_payment(
+                    self,
+                    token_address,
+                    permit,
+                    self.default_signer_address(),
+                )
+                .await?;
 
                 let success = receipt.status();
                 if success {
@@ -1348,7 +1380,9 @@ async fn assert_valid_payment<P: Provider>(
     match payment_payload {
         ExactEvmPayload::Eip2612(Eip2612Payload { permit, transfer }) => {
             if permit.value != transfer.amount {
-                return Err(FacilitatorLocalError::InsufficientValue(permit.owner.into()));
+                return Err(FacilitatorLocalError::InsufficientValue(
+                    permit.owner.into(),
+                ));
             }
 
             let token = Erc20Permit::new(asset_address, provider);
